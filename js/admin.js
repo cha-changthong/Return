@@ -14,6 +14,9 @@ const AdminState = {
   searchQuery: '',
   statusFilter: 'ALL',
   
+  editingOrderId: null,
+  editMainStatus: 'ยังไม่ตรวจ',
+  editSubStatus: 'ไม่ครบ',
   importedOrders: []
 };
 
@@ -326,10 +329,10 @@ function renderDashboard() {
     overdueEl.innerText = overdue.toLocaleString();
     const cardOverdue = document.getElementById('card-stat-overdue');
     if (cardOverdue) {
-      if (overdue > 0) {
-        cardOverdue.className = 'bg-rose-50 p-4 sm:p-5 rounded-2xl border-2 border-rose-500 shadow-md cursor-pointer hover:shadow-lg active:scale-95 transition-all group relative overflow-hidden ring-2 ring-rose-200';
+      if (AdminState.statusFilter === 'OVERDUE') {
+        cardOverdue.className = 'bg-rose-50/40 p-4 sm:p-5 rounded-2xl border-2 border-rose-500 shadow-md cursor-pointer hover:shadow-lg active:scale-95 transition-all group relative overflow-hidden';
       } else {
-        cardOverdue.className = 'bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm cursor-pointer hover:border-rose-500 hover:shadow-md active:scale-95 transition-all group relative overflow-hidden';
+        cardOverdue.className = 'bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-rose-500 hover:shadow-md active:scale-95 transition-all group relative overflow-hidden';
       }
     }
   }
@@ -463,6 +466,8 @@ function viewDetails(orderId) {
   const order = AdminState.orders.find(o => o.orderId === orderId);
   if (!order) return;
 
+  AdminState.editingOrderId = orderId;
+
   const modal = document.getElementById('order-modal');
   modal.classList.remove('hidden');
 
@@ -470,10 +475,33 @@ function viewDetails(orderId) {
   document.getElementById('modal-tracking-info').innerText = order.trackingId || '-';
   document.getElementById('modal-order-id').innerText = order.orderId;
   
+  const rawStatus = String(order.checkStatus || 'ยังไม่ตรวจ').trim();
+  const isCompletedStatus = rawStatus.includes('ครบ') && !rawStatus.includes('ไม่ครบ');
+  const isPendingStatus = !rawStatus || rawStatus === 'ยังไม่ตรวจ';
+
   const statusEl = document.getElementById('modal-status');
-  statusEl.innerText = order.checkStatus || 'ยังไม่ตรวจ';
-  statusEl.className = (order.checkStatus && order.checkStatus.includes('ครบ')) ? 'font-bold text-emerald-600' :
-                       (!order.checkStatus || order.checkStatus === 'ยังไม่ตรวจ' ? 'font-bold text-amber-600' : 'font-bold text-rose-600');
+  statusEl.innerText = rawStatus || 'ยังไม่ตรวจ';
+  statusEl.className = isCompletedStatus ? 'font-bold text-emerald-600' :
+                       (isPendingStatus ? 'font-bold text-amber-600' : 'font-bold text-rose-600');
+
+  // Pre-fill Admin Edit Controls (Status & Note)
+  if (isPendingStatus) {
+    AdminState.editSubStatus = 'ไม่ครบ';
+    selectAdminEditStatus('ยังไม่ตรวจ');
+  } else if (isCompletedStatus) {
+    AdminState.editSubStatus = 'ไม่ครบ';
+    selectAdminEditStatus('ครบถ้วน');
+  } else {
+    let matchedSub = 'ไม่ครบ';
+    if (rawStatus.includes('ชำรุด')) matchedSub = 'ชำรุด';
+    else if (rawStatus.includes('ไม่ตรง')) matchedSub = 'ไม่ตรง';
+    else if (rawStatus.includes('ไม่ครบ')) matchedSub = 'ไม่ครบ';
+    AdminState.editSubStatus = matchedSub;
+    selectAdminEditStatus('ไม่ถูกต้อง');
+  }
+
+  const noteInput = document.getElementById('modal-edit-note');
+  if (noteInput) noteInput.value = order.staffNote || '';
 
   document.getElementById('modal-checked-at').innerText = order.checkedAt || '-';
   document.getElementById('modal-total-qty').innerText = `${order.totalQuantity || 1} ชิ้น`;
@@ -554,7 +582,127 @@ function viewDetails(orderId) {
   }
 }
 
+function selectAdminEditStatus(mainStatus) {
+  AdminState.editMainStatus = mainStatus;
+
+  const btnPending = document.getElementById('modal-btn-status-pending');
+  const btnComplete = document.getElementById('modal-btn-status-complete');
+  const btnIssue = document.getElementById('modal-btn-status-issue');
+  const subBox = document.getElementById('modal-issue-sub-options');
+
+  const inactiveClass = 'py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 active:scale-95';
+
+  if (btnPending) btnPending.className = inactiveClass;
+  if (btnComplete) btnComplete.className = inactiveClass;
+  if (btnIssue) btnIssue.className = inactiveClass;
+
+  if (mainStatus === 'ยังไม่ตรวจ') {
+    if (btnPending) btnPending.className = 'py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-amber-500 bg-amber-50 text-amber-700 shadow-sm active:scale-95';
+    if (subBox) subBox.classList.add('hidden');
+  } else if (mainStatus === 'ครบถ้วน') {
+    if (btnComplete) btnComplete.className = 'py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm active:scale-95';
+    if (subBox) subBox.classList.add('hidden');
+  } else {
+    if (btnIssue) btnIssue.className = 'py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-rose-500 bg-rose-50 text-rose-700 shadow-sm active:scale-95';
+    if (subBox) subBox.classList.remove('hidden');
+    selectAdminEditSubOption(AdminState.editSubStatus || 'ไม่ครบ');
+  }
+}
+
+function selectAdminEditSubOption(subOption) {
+  AdminState.editSubStatus = subOption;
+
+  const map = {
+    'ไม่ครบ': 'modal-btn-sub-incomplete',
+    'ชำรุด': 'modal-btn-sub-damaged',
+    'ไม่ตรง': 'modal-btn-sub-wrong'
+  };
+
+  Object.entries(map).forEach(([label, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (label === subOption) {
+      el.className = 'py-2 px-2 rounded-xl text-xs font-black border-2 border-rose-500 bg-rose-100/80 text-rose-800 transition-all active:scale-95 text-center shadow-sm';
+    } else {
+      el.className = 'py-2 px-2 rounded-xl text-xs font-semibold border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition-all active:scale-95 text-center';
+    }
+  });
+}
+
+async function saveAdminOrderEdit() {
+  if (!AdminState.editingOrderId) return;
+  const order = AdminState.orders.find(o => o.orderId === AdminState.editingOrderId);
+  if (!order) return;
+
+  let newStatus = 'ยังไม่ตรวจ';
+  if (AdminState.editMainStatus === 'ครบถ้วน') {
+    newStatus = 'ครบถ้วน';
+  } else if (AdminState.editMainStatus === 'ไม่ถูกต้อง') {
+    newStatus = AdminState.editSubStatus || 'ไม่ครบ';
+  }
+
+  const noteInput = document.getElementById('modal-edit-note');
+  const newNote = noteInput ? noteInput.value.trim() : '';
+
+  Swal.fire({
+    title: 'กำลังบันทึกข้อมูล...',
+    text: 'กำลังอัปเดตสถานะและหมายเหตุลง Google Sheets',
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'updateInspection',
+        orderId: order.orderId,
+        trackingId: order.trackingId || '',
+        checkStatus: newStatus,
+        receivedItems: order.items || [],
+        staffNote: newNote,
+        checkedBy: 'แอดมิน'
+      })
+    });
+
+    const text = await res.text();
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch (e) {
+      throw new Error('ระบบตอบกลับผิดพลาด: ' + text.slice(0, 100));
+    }
+
+    if (!result.success) {
+      throw new Error(result.error || 'ไม่สามารถบันทึกข้อมูลได้');
+    }
+
+    // Update local state & cache immediately
+    order.checkStatus = newStatus;
+    order.staffNote = newNote;
+    order.checkedBy = 'แอดมิน';
+    order.checkedAt = result.checkedAt || new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
+
+    localStorage.setItem('admin_cached_orders', JSON.stringify(AdminState.orders));
+    applyFilters();
+    closeModal();
+
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: `บันทึกสถานะ "${newStatus}" สำเร็จ`,
+      showConfirmButton: false,
+      timer: 2000
+    });
+  } catch (err) {
+    Swal.fire('บันทึกไม่สำเร็จ', err.message, 'error');
+  }
+}
+
 function closeModal() {
+  AdminState.editingOrderId = null;
   const modal = document.getElementById('order-modal');
   modal.classList.add('hidden');
   const videoIframe = document.getElementById('modal-video-iframe');
