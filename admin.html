@@ -121,7 +121,7 @@
         </div>
 
         <!-- 5. OVERDUE (เกินกำหนด 10 วัน) -->
-        <div id="card-stat-overdue" onclick="setAdminFilter('OVERDUE')" class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm cursor-pointer hover:border-rose-500 hover:shadow-md active:scale-95 transition-all group relative overflow-hidden">
+        <div id="card-stat-overdue" onclick="setAdminFilter('OVERDUE')" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-rose-500 hover:shadow-md active:scale-95 transition-all group relative overflow-hidden">
           <div class="flex items-center justify-between text-slate-400 mb-2">
             <span class="text-xs font-black uppercase text-rose-600 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
@@ -342,6 +342,55 @@
         </div>
       </div>
 
+      <!-- Admin Edit Inspection Status & Note -->
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+        <h4 class="text-xs font-bold text-slate-700 uppercase flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span>ปรับสถานะผลการตรวจ & หมายเหตุ (แอดมิน)</span>
+        </h4>
+
+        <!-- Main Status Buttons -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="modal-btn-status-pending" onclick="selectAdminEditStatus('ยังไม่ตรวจ')"
+            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 active:scale-95">
+            <span>ยังไม่ตรวจ</span>
+          </button>
+          <button type="button" id="modal-btn-status-complete" onclick="selectAdminEditStatus('ครบถ้วน')"
+            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 active:scale-95">
+            <span>ครบถ้วน</span>
+          </button>
+          <button type="button" id="modal-btn-status-issue" onclick="selectAdminEditStatus('ไม่ถูกต้อง')"
+            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 active:scale-95">
+            <span>ไม่ถูกต้อง</span>
+          </button>
+        </div>
+
+        <!-- Sub-options for 'ไม่ถูกต้อง' -->
+        <div id="modal-issue-sub-options" class="hidden pt-2 border-t border-slate-200/80 space-y-1.5">
+          <div class="text-[11px] font-bold text-rose-600">ระบุปัญหาที่พบ:</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="modal-btn-sub-incomplete" onclick="selectAdminEditSubOption('ไม่ครบ')"
+              class="py-2 px-2 rounded-xl text-xs font-semibold border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition-all active:scale-95 text-center">
+              ไม่ครบ
+            </button>
+            <button type="button" id="modal-btn-sub-damaged" onclick="selectAdminEditSubOption('ชำรุด')"
+              class="py-2 px-2 rounded-xl text-xs font-semibold border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition-all active:scale-95 text-center">
+              ชำรุด
+            </button>
+            <button type="button" id="modal-btn-sub-wrong" onclick="selectAdminEditSubOption('ไม่ตรง')"
+              class="py-2 px-2 rounded-xl text-xs font-semibold border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition-all active:scale-95 text-center">
+              ไม่ตรง
+            </button>
+          </div>
+        </div>
+
+        <!-- Note Input -->
+        <div>
+          <label for="modal-edit-note" class="block text-[11px] font-semibold text-slate-500 mb-1">หมายเหตุเพิ่มเติม</label>
+          <textarea id="modal-edit-note" rows="2" placeholder="กรอกหมายเหตุเพิ่มเติม (ถ้ามี)..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+      </div>
+
       <!-- Photos and Videos in Modal -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
         <div>
@@ -361,9 +410,13 @@
         </div>
       </div>
 
-      <div class="flex justify-end pt-3">
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
         <button onclick="closeModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-colors">
           ปิดหน้าต่าง
+        </button>
+        <button id="modal-btn-save" onclick="saveAdminOrderEdit()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow-sm shadow-blue-600/20 transition-all active:scale-95 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>บันทึกสถานะ / หมายเหตุ</span>
         </button>
       </div>
 
