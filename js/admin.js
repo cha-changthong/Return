@@ -13,6 +13,8 @@ const AdminState = {
   pageSize: 20,
   searchQuery: '',
   statusFilter: 'ALL',
+  dateFrom: '',
+  dateTo: '',
   
   editingOrderId: null,
   editMainStatus: 'ยังไม่ตรวจ',
@@ -119,7 +121,7 @@ async function refreshOrdersFromSheet(showToast = false) {
     if (data && data.success && data.orders) {
       AdminState.orders = data.orders;
       localStorage.setItem('admin_cached_orders', JSON.stringify(data.orders));
-      applyFilters();
+      applyFilters(false);
       
       if (showToast) {
         Swal.fire({
@@ -246,12 +248,25 @@ function getOrderOverdueInfo(order) {
 // ==========================================
 // 4. DASHBOARD RENDERING & FILTERS
 // ==========================================
-function applyFilters() {
+function applyFilters(resetPage = true) {
   const q = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
   const st = document.getElementById('admin-status-filter')?.value || 'ALL';
+  const dateFrom = (document.getElementById('admin-date-from')?.value || '').trim();
+  const dateTo = (document.getElementById('admin-date-to')?.value || '').trim();
 
   AdminState.searchQuery = q;
   AdminState.statusFilter = st;
+  AdminState.dateFrom = dateFrom;
+  AdminState.dateTo = dateTo;
+
+  const clearDateBtn = document.getElementById('btn-clear-date-filter');
+  if (clearDateBtn) {
+    if (dateFrom || dateTo) {
+      clearDateBtn.classList.remove('hidden');
+    } else {
+      clearDateBtn.classList.add('hidden');
+    }
+  }
 
   AdminState.filteredOrders = AdminState.orders.filter(o => {
     const status = String(o.checkStatus || 'ยังไม่ตรวจ');
@@ -270,6 +285,15 @@ function applyFilters() {
       if (st === 'ISSUES' && !isIssue) return false;
     }
 
+    // Return Date Range Filter (ตั้งแต่วันที่ - ถึงวันที่)
+    if (dateFrom || dateTo) {
+      const retDateObj = parseExcelDate(o.returnTime);
+      if (!retDateObj) return false;
+      const retDateStr = formatDateOnly(retDateObj);
+      if (dateFrom && retDateStr < dateFrom) return false;
+      if (dateTo && retDateStr > dateTo) return false;
+    }
+
     // Search Query
     if (q) {
       const match = (o.orderId && o.orderId.toLowerCase().includes(q)) ||
@@ -282,7 +306,9 @@ function applyFilters() {
     return true;
   });
 
-  AdminState.page = 1;
+  if (resetPage !== false) {
+    AdminState.page = 1;
+  }
   renderDashboard();
 }
 
@@ -337,13 +363,23 @@ function renderDashboard() {
     }
   }
 
+  const dateBar = document.getElementById('admin-date-filter-bar');
+  if (dateBar) {
+    if (AdminState.statusFilter === 'OVERDUE') {
+      dateBar.className = 'pt-3 border-t border-rose-100 flex flex-wrap items-center gap-2 sm:gap-3 text-xs bg-rose-50/40 -mx-2 px-3 py-2 rounded-xl';
+    } else {
+      dateBar.className = 'pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 sm:gap-3 text-xs';
+    }
+  }
+
   document.getElementById('stat-progress-bar').style.width = `${percent}%`;
   document.getElementById('stat-progress-text').innerText = `${percent}% (${checkedCount}/${total})`;
 
   // Pagination & Table
   const totalFiltered = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / AdminState.pageSize));
-  if (AdminState.page > totalPages) AdminState.page = 1;
+  if (AdminState.page > totalPages) AdminState.page = totalPages;
+  if (AdminState.page < 1) AdminState.page = 1;
 
   const startIdx = (AdminState.page - 1) * AdminState.pageSize;
   const pageItems = filtered.slice(startIdx, startIdx + AdminState.pageSize);
@@ -416,12 +452,89 @@ function renderDashboard() {
   document.getElementById('admin-page-info').innerText = `หน้า ${AdminState.page} จาก ${totalPages} (ทั้งหมด ${totalFiltered.toLocaleString()} รายการ)`;
   document.getElementById('btn-prev').disabled = AdminState.page <= 1;
   document.getElementById('btn-next').disabled = AdminState.page >= totalPages;
+
+  const pageJumpInput = document.getElementById('admin-page-jump');
+  if (pageJumpInput) pageJumpInput.max = totalPages;
+
+  renderPaginationNumbers(AdminState.page, totalPages);
+}
+
+function renderPaginationNumbers(currentPage, totalPages) {
+  const container = document.getElementById('admin-page-numbers');
+  if (!container) return;
+
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    let start = Math.max(2, currentPage - 1);
+    let end = Math.min(totalPages - 1, currentPage + 1);
+    if (currentPage <= 3) {
+      start = 2;
+      end = 4;
+    } else if (currentPage >= totalPages - 2) {
+      start = totalPages - 3;
+      end = totalPages - 1;
+    }
+
+    pages.push(1);
+    if (start > 2) pages.push('...');
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < totalPages - 1) pages.push('...');
+    pages.push(totalPages);
+  }
+
+  container.innerHTML = pages.map(p => {
+    if (p === '...') {
+      return `<span class="px-1.5 py-1 text-slate-400 select-none">...</span>`;
+    }
+    const isActive = p === currentPage;
+    return `
+      <button type="button" onclick="goToPage(${p})" class="min-w-[28px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+        ${p}
+      </button>
+    `;
+  }).join('');
+}
+
+function goToPage(pageNum) {
+  const totalPages = Math.max(1, Math.ceil(AdminState.filteredOrders.length / AdminState.pageSize));
+  const target = Math.min(Math.max(1, parseInt(pageNum, 10) || 1), totalPages);
+  if (target === AdminState.page) return;
+  AdminState.page = target;
+  renderDashboard();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function jumpToPageInput() {
+  const inp = document.getElementById('admin-page-jump');
+  if (!inp) return;
+  const val = parseInt(inp.value, 10);
+  if (!isNaN(val)) {
+    goToPage(val);
+    inp.value = '';
+  }
+}
+
+function changePageSize(size) {
+  const parsed = parseInt(size, 10);
+  if (!isNaN(parsed) && parsed > 0) {
+    AdminState.pageSize = parsed;
+    AdminState.page = 1;
+    renderDashboard();
+  }
+}
+
+function clearDateFilter() {
+  const fromEl = document.getElementById('admin-date-from');
+  const toEl = document.getElementById('admin-date-to');
+  if (fromEl) fromEl.value = '';
+  if (toEl) toEl.value = '';
+  applyFilters(true);
 }
 
 function changePage(delta) {
-  AdminState.page += delta;
-  renderDashboard();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  goToPage(AdminState.page + delta);
 }
 
 function setAdminFilter(status) {
@@ -644,6 +757,8 @@ async function saveAdminOrderEdit() {
   const noteInput = document.getElementById('modal-edit-note');
   const newNote = noteInput ? noteInput.value.trim() : '';
 
+  const savedScrollY = window.scrollY;
+
   Swal.fire({
     title: 'กำลังบันทึกข้อมูล...',
     text: 'กำลังอัปเดตสถานะและหมายเหตุลง Google Sheets',
@@ -678,15 +793,18 @@ async function saveAdminOrderEdit() {
       throw new Error(result.error || 'ไม่สามารถบันทึกข้อมูลได้');
     }
 
-    // Update local state & cache immediately
+    // Update local state & cache immediately without resetting current page or scroll
     order.checkStatus = newStatus;
     order.staffNote = newNote;
     order.checkedBy = 'แอดมิน';
     order.checkedAt = result.checkedAt || new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
 
     localStorage.setItem('admin_cached_orders', JSON.stringify(AdminState.orders));
-    applyFilters();
+    Swal.close();
+    applyFilters(false);
     closeModal();
+    window.scrollTo(0, savedScrollY);
+    requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
 
     Swal.fire({
       toast: true,
