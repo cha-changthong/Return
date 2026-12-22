@@ -150,35 +150,56 @@
       </div>
 
       <!-- Toolbar: Search & Filter -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
         
-        <div class="flex flex-1 w-full sm:w-auto gap-2">
-          <!-- Search Bar -->
-          <div class="relative flex-1">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="text" id="admin-search-input" placeholder="ค้นหา Order ID, Tracking ID, SKU..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+          <div class="flex flex-1 w-full sm:w-auto gap-2">
+            <!-- Search Bar -->
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" id="admin-search-input" placeholder="ค้นหา Order ID, Tracking ID, SKU..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- Status Filter -->
+            <select id="admin-status-filter" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="PENDING">⏳ รอดำเนินการ (ไม่เกินกำหนด)</option>
+              <option value="OVERDUE">🚨 เกินกำหนด (เกิน 10 วัน)</option>
+              <option value="COMPLETED">✅ ตรวจแล้ว (ครบ)</option>
+              <option value="ISSUES">⚠️ มีปัญหา / ไม่ครบ</option>
+            </select>
           </div>
 
-          <!-- Status Filter -->
-          <select id="admin-status-filter" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="ALL">ทุกสถานะ</option>
-            <option value="PENDING">⏳ รอดำเนินการ (ไม่เกินกำหนด)</option>
-            <option value="OVERDUE">🚨 เกินกำหนด (เกิน 10 วัน)</option>
-            <option value="COMPLETED">✅ ตรวจแล้ว (ครบ)</option>
-            <option value="ISSUES">⚠️ มีปัญหา / ไม่ครบ</option>
-          </select>
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button onclick="refreshOrdersFromSheet(true)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
+              <svg id="admin-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>รีเฟรชข้อมูล</span>
+            </button>
+            
+            <button onclick="exportToExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>ส่งออก Excel</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button onclick="refreshOrdersFromSheet(true)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
-            <svg id="admin-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            <span>รีเฟรชข้อมูล</span>
-          </button>
-          
-          <button onclick="exportToExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>ส่งออก Excel</span>
+        <!-- Date Range Filter (Return Date) -->
+        <div id="admin-date-filter-bar" class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+          <span class="font-semibold text-slate-600 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>กรองตามวันที่ขอคืน:</span>
+          </span>
+          <div class="flex items-center gap-1.5">
+            <label for="admin-date-from" class="text-slate-500 font-medium">ตั้งแต่วันที่</label>
+            <input type="date" id="admin-date-from" onchange="applyFilters()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="admin-date-to" class="text-slate-500 font-medium">ถึงวันที่</label>
+            <input type="date" id="admin-date-to" onchange="applyFilters()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <button type="button" id="btn-clear-date-filter" onclick="clearDateFilter()" class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold rounded-xl text-xs transition-colors">
+            ล้างวันที่
           </button>
         </div>
 
@@ -207,15 +228,41 @@
         </div>
 
         <!-- Pagination -->
-        <div class="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span id="admin-page-info">หน้า 1 จาก 1</span>
-          <div class="flex gap-1.5">
+        <div class="p-4 border-t border-slate-100 flex flex-col lg:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="admin-page-info" class="font-medium text-slate-600">หน้า 1 จาก 1</span>
+            <div class="flex items-center gap-1.5">
+              <label for="admin-page-size" class="text-slate-500">แสดง:</label>
+              <select id="admin-page-size" onchange="changePageSize(this.value)" class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="20" selected>20 รายการ/หน้า</option>
+                <option value="50">50 รายการ/หน้า</option>
+                <option value="100">100 รายการ/หน้า</option>
+                <option value="200">200 รายการ/หน้า</option>
+                <option value="500">500 รายการ/หน้า</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
             <button id="btn-prev" onclick="changePage(-1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg disabled:opacity-40 transition-colors">
               ก่อนหน้า
             </button>
+
+            <div id="admin-page-numbers" class="flex items-center gap-1 flex-wrap justify-center">
+              <!-- Dynamic Page Number Buttons -->
+            </div>
+
             <button id="btn-next" onclick="changePage(1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg disabled:opacity-40 transition-colors">
               ถัดไป
             </button>
+
+            <div class="flex items-center gap-1 ml-1 pl-2 border-l border-slate-200">
+              <span class="text-slate-400">ไปหน้า</span>
+              <input type="number" id="admin-page-jump" min="1" placeholder="#" onkeydown="if(event.key==='Enter'){jumpToPageInput();}" class="w-14 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-center font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <button type="button" onclick="jumpToPageInput()" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold rounded-lg text-xs transition-colors">
+                ไป
+              </button>
+            </div>
           </div>
         </div>
       </div>
