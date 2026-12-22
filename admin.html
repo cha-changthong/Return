@@ -207,28 +207,8 @@
 
       <!-- Data Table -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th class="py-3 px-4">Tracking ID</th>
-                <th class="py-3 px-4">Order ID</th>
-                <th class="py-3 px-4">Seller SKU</th>
-                <th class="py-3 px-4">รายการสินค้า</th>
-                <th class="py-3 px-4 text-center">รวมชิ้น</th>
-                <th class="py-3 px-4">วันที่ขอคืน / ครบกำหนด</th>
-                <th class="py-3 px-4">สถานะเช็ค</th>
-                <th class="py-3 px-4 text-center">รายละเอียด</th>
-              </tr>
-            </thead>
-            <tbody id="admin-table-body" class="divide-y divide-slate-100">
-              <!-- Dynamic Rows -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div class="p-4 border-t border-slate-100 flex flex-col lg:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <!-- Pagination (Top of Table) -->
+        <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div class="flex flex-wrap items-center gap-3">
             <span id="admin-page-info" class="font-medium text-slate-600">หน้า 1 จาก 1</span>
             <div class="flex items-center gap-1.5">
@@ -264,6 +244,26 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4">Tracking ID</th>
+                <th class="py-3 px-4">Order ID</th>
+                <th class="py-3 px-4">Seller SKU</th>
+                <th class="py-3 px-4">รายการสินค้า</th>
+                <th class="py-3 px-4 text-center">รวมชิ้น</th>
+                <th class="py-3 px-4">วันที่ขอคืน / ครบกำหนด</th>
+                <th class="py-3 px-4">สถานะเช็ค</th>
+                <th class="py-3 px-4 text-center">รายละเอียด</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slate-100">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
         </div>
       </div>
 
